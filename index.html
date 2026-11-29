@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glass Time Studio | 玻璃擬態多功能時間中心</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+            box-sizing: border-box;
+        }
+
+        button, select, svg, .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 主題背景漸層變幻 */
+        body {
+            min-height: 100vh;
+            transition: background 0.8s ease-in-out;
+            overflow-x: hidden;
+            position: relative;
+            background-attachment: fixed;
+        }
+
+        body.theme-tomato {
+            background: linear-gradient(135deg, #FF416C 0%, #FF4B2B 50%, #FF8E53 100%);
+        }
+        body.theme-matcha {
+            background: linear-gradient(135deg, #0f8a7e 0%, #2bc96d 50%, #0575E6 100%);
+        }
+        body.theme-ocean {
+            background: linear-gradient(135deg, #00b4db 0%, #0072ff 50%, #1A2980 100%);
+        }
+        body.theme-gray {
+            background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 50%, #141e30 100%);
+        }
+        body.theme-dark {
+            background: linear-gradient(135deg, #090d16 0%, #131c2e 50%, #1b2838 100%);
+        }
+
+        /* 動態背景彩色流動光暈 */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(70px);
+            opacity: 0.55;
+            z-index: 0;
+            animation: floatBlob 20s infinite alternate ease-in-out;
+            pointer-events: none;
+            will-change: transform;
+        }
+        .blob-1 {
+            width: 380px;
+            height: 380px;
+            background: rgba(255, 255, 255, 0.32);
+            top: -60px;
+            left: -60px;
+        }
+        .blob-2 {
+            width: 450px;
+            height: 450px;
+            background: rgba(255, 215, 0, 0.25);
+            bottom: -100px;
+            right: -60px;
+            animation-delay: -6s;
+        }
+        .blob-3 {
+            width: 320px;
+            height: 320px;
+            background: rgba(255, 105, 180, 0.22);
+            top: 40%;
+            left: 30%;
+            animation-delay: -12s;
+        }
+        body.theme-dark .blob-1 { background: rgba(56, 189, 248, 0.16); }
+        body.theme-dark .blob-2 { background: rgba(168, 85, 247, 0.16); }
+        body.theme-dark .blob-3 { background: rgba(244, 63, 94, 0.14); }
+
+        @keyframes floatBlob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            50% { transform: translate(50px, 35px) scale(1.12); }
+            100% { transform: translate(-35px, 70px) scale(0.92); }
+        }
+
+        /* 高質感玻璃擬態主卡片 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-top: 1px solid rgba(255, 255, 255, 0.52);
+            border-left: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow:
+                inset 0 1px 1px 0 rgba(255, 255, 255, 0.35),
+                0 20px 50px rgba(0, 0, 0, 0.18);
+            border-radius: 24px;
+            position: relative;
+            z-index: 10;
+            transition: box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+        }
+
+        body.theme-dark .glass-card {
+            background: rgba(15, 23, 42, 0.58);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.22);
+            border-left: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow:
+                inset 0 1px 1px 0 rgba(255, 255, 255, 0.12),
+                0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        /* 內部子卡片 */
+        .glass-subcard {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: all 0.25s ease;
+        }
+        .glass-subcard:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .glass-subcard.is-playing {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(253, 224, 71, 0.65);
+            box-shadow: 0 0 20px rgba(253, 224, 71, 0.18);
+        }
+        body.theme-dark .glass-subcard {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        body.theme-dark .glass-subcard.is-playing {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: rgba(56, 189, 248, 0.55);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+        }
+
+        .glass-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            border-top: 1px solid rgba(255, 255, 255, 0.55);
+            box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+        }
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.32);
+            transform: translateY(-1.5px);
+            box-shadow: inset 0 1px 2px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.16);
+        }
+        .glass-button:active {
+            transform: translateY(1px);
+        }
+        body.theme-dark .glass-button {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.16);
+            border-top-color: rgba(255, 255, 255, 0.28);
+        }
+        body.theme-dark .glass-button:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: white;
+            transition: all 0.2s ease;
+        }
+        .glass-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        .glass-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.25);
+        }
+
+        /* 頂部功能導覽按鈕 */
+        .nav-tab {
+            transition: all 0.25s ease;
+            color: rgba(255, 255, 255, 0.72);
+        }
+        .nav-tab:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .nav-tab.active {
+            background: rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.28);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.48);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.22);
+            height: 5px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+
+        /* 鬧鐘開關 Switch */
+        .alarm-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            transition: background 0.25s ease;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .alarm-switch.on {
+            background: rgba(253, 224, 71, 0.65);
+            border-color: rgba(253, 224, 71, 0.9);
+        }
+        .alarm-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+            transition: transform 0.25s ease;
+        }
+        .alarm-switch.on::after {
+            transform: translateX(20px);
+        }
+
+        /* 時間輸入框深色文字修正 */
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+        .animate-pulse-dot {
+            animation: pulseDot 1.6s infinite ease-in-out;
+        }
+
+        @keyframes ringShake {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-12deg); }
+            40% { transform: rotate(12deg); }
+            60% { transform: rotate(-8deg); }
+            80% { transform: rotate(8deg); }
+        }
+        .animate-ring-shake {
+            animation: ringShake 0.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="theme-tomato text-white antialiased flex flex-col min-h-screen">
+
+    <!-- 背景動態流動光暈氣泡 -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <!-- 浮動 Toast 通知橫幅 -->
+    <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center space-y-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- 鬧鐘響鈴全螢幕提示遮罩 -->
+    <div id="alarmRingingModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-lg hidden">
+        <div class="glass-card p-8 w-full max-w-sm mx-4 text-center border-yellow-300/60">
+            <div class="text-6xl mb-4 inline-block animate-ring-shake">⏰</div>
+            <div id="ringingTimeText" class="text-4xl font-extrabold tabular-nums mb-1">08:00</div>
+            <div id="ringingLabelText" class="text-lg font-semibold text-yellow-200 mb-6">起床鬧鐘</div>
+            <div class="flex space-x-3 justify-center">
+                <button onclick="snoozeRingingAlarm()" class="glass-button px-5 py-3 rounded-2xl text-sm font-bold">
+                    💤 貪睡 5 分鐘
+                </button>
+                <button onclick="stopRingingAlarm()" class="px-6 py-3 rounded-2xl text-sm font-extrabold bg-yellow-300 text-slate-900 hover:bg-yellow-200 shadow-lg transition">
+                    關閉鬧鐘
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頂部導覽列 Header -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-5 pb-4 flex flex-col md:flex-row justify-between items-center gap-4 relative z-20">
+        <!-- 品牌 Logo -->
+        <div class="flex items-center justify-between w-full md:w-auto">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl glass-button flex items-center justify-center text-2xl shadow-lg no-select">
+                    ⏳
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold tracking-tight drop-shadow-md leading-none">
+                        Glass Time Studio
+                    </h1>
+                    <p class="text-[11px] text-white/75 mt-1 tabular-nums" id="headerLiveClock">現在時間 --:--:--</p>
+                </div>
+            </div>
+
+            <!-- 手機版主題與設定按鈕 -->
+            <div class="flex md:hidden items-center space-x-2">
+                <select aria-label="切換背景主題" onchange="changeTheme(this.value)" class="theme-selector glass-button px-2.5 py-2 rounded-xl text-xs font-medium text-white cursor-pointer focus:outline-none">
+                    <option value="theme-tomato" class="text-gray-800">🍅 番茄紅</option>
+                    <option value="theme-matcha" class="text-gray-800">🍵 抹茶綠</option>
+                    <option value="theme-ocean" class="text-gray-800">🌊 海洋藍</option>
+                    <option value="theme-gray" class="text-gray-800">⚙️ 極簡灰</option>
+                    <option value="theme-dark" class="text-gray-800">🌙 深色</option>
+                </select>
+                <button onclick="openSettingsModal()" aria-label="開啟設定視窗" class="glass-button p-2 rounded-xl text-base">
+                    ⚙️
+                </button>
+            </div>
+        </div>
+
+        <!-- 功能模式切換選單 (Pomodoro / Alarm / Timer / Stopwatch) -->
+        <nav aria-label="時間工具選單" class="flex items-center bg-black/15 p-1.5 rounded-2xl backdrop-blur-md border border-white/15 w-full md:w-auto justify-between md:justify-center overflow-x-auto">
+            <button id="nav-pomodoro" onclick="switchTool('pomodoro')" class="nav-tab active flex-1 md:flex-initial px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>🍅</span>
+                <span>番茄鐘</span>
+                <span id="badge-pomodoro" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+            </button>
+            <button id="nav-alarm" onclick="switchTool('alarm')" class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>⏰</span>
+                <span>鬧鐘</span>
+                <span id="badge-alarm" class="hidden w-2 h-2 rounded-full bg-yellow-300"></span>
+            </button>
+            <button id="nav-timer" onclick="switchTool('timer')" class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>⏳</span>
+                <span>計時器</span>
+                <span id="badge-timer" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+            </button>
+            <button id="nav-stopwatch" onclick="switchTool('stopwatch')" class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>⏱️</span>
+                <span>碼錶</span>
+                <span id="badge-stopwatch" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+            </button>
+        </nav>
+
+        <!-- 桌面版主題與設定按鈕 -->
+        <div class="hidden md:flex items-center space-x-2.5">
+            <div class="relative">
+                <select id="themeSelect" aria-label="切換背景主題" onchange="changeTheme(this.value)" class="theme-selector glass-button px-3 py-2 rounded-xl text-sm font-medium text-white cursor-pointer focus:outline-none appearance-none pr-8">
+                    <option value="theme-tomato" class="text-gray-800">🍅 番茄紅 (Classic)</option>
+                    <option value="theme-matcha" class="text-gray-800">🍵 抹茶綠 (Matcha)</option>
+                    <option value="theme-ocean" class="text-gray-800">🌊 海洋藍 (Ocean)</option>
+                    <option value="theme-gray" class="text-gray-800">⚙️ 極簡灰 (Minimal)</option>
+                    <option value="theme-dark" class="text-gray-800">🌙 深色模式 (Dark)</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-white opacity-80 text-xs">
+                    ▼
+                </div>
+            </div>
+
+            <button onclick="openSettingsModal()" aria-label="開啟設定視窗" title="番茄鐘時間與偏好設定" class="glass-button p-2.5 rounded-xl text-base hover:rotate-45 transition-transform duration-300">
+                ⚙️
+            </button>
+        </div>
+    </header>
+
+    <!-- 主要內容區 Main Content Grid -->
+    <main class="w-full max-w-6xl mx-auto px-4 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 relative z-10 flex-grow">
+        
+        <!-- 左側主卡片區 (7 columns on large) -->
+        <section class="lg:col-span-7 flex flex-col space-y-6">
+            
+            <!-- ==============================================================
+                 工具面板 1：🍅 番茄鐘 (Pomodoro)
+                 ============================================================== -->
+            <div id="panel-pomodoro" class="tool-panel glass-card p-6 md:p-8 flex flex-col items-center justify-center text-center">
+                <!-- 階段選擇 Toggle -->
+                <div class="flex flex-wrap justify-center gap-1.5 bg-black/15 p-1.5 rounded-2xl border border-white/15 mb-5">
+                    <button id="modeFocusBtn" onclick="switchMode('focus')" class="px-4 py-2 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 bg-white/30 text-white shadow-md">
+                        🎯 專注模式
+                    </button>
+                    <button id="modeBreakBtn" onclick="switchMode('break')" class="px-4 py-2 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 text-white/70 hover:text-white">
+                        ☕ 短休息
+                    </button>
+                    <button id="modeLongBreakBtn" onclick="switchMode('longBreak')" class="px-4 py-2 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 text-white/70 hover:text-white">
+                        🌴 長休息
+                    </button>
+                </div>
+
+                <!-- 當前綁定任務與循環指示器 -->
+                <div class="flex flex-wrap items-center justify-center gap-2 mb-3 max-w-full">
+                    <div id="activeTaskDisplay" class="px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs md:text-sm font-medium tracking-wide flex items-center space-x-2 max-w-xs sm:max-w-md truncate">
+                        <span class="opacity-75 shrink-0">當前任務：</span>
+                        <span id="activeTaskName" class="font-bold text-yellow-200 truncate">未選擇任務 (自由專注)</span>
+                    </div>
+                    <div id="cycleIndicator" title="本輪番茄鐘循環進度" class="px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-semibold tracking-wider no-select">
+                        🍅 0 / 4 輪
+                    </div>
+                </div>
+
+                <!-- 倒數圓環與數字顯示 -->
+                <div class="relative my-3 flex items-center justify-center no-select">
+                    <svg class="w-64 h-64 md:w-72 md:h-72 drop-shadow-2xl" viewBox="0 0 260 260">
+                        <circle cx="130" cy="130" r="110" stroke="rgba(255, 255, 255, 0.15)" stroke-width="11" fill="none" />
+                        <circle id="progressRing" class="progress-ring-circle" cx="130" cy="130" r="110" stroke="url(#gradientPomo)" stroke-width="11" stroke-linecap="round" fill="none" stroke-dasharray="691.15" stroke-dashoffset="0" />
+                        <defs>
+                            <linearGradient id="gradientPomo" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff" />
+                                <stop offset="100%" stop-color="#FDE047" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="absolute flex flex-col items-center justify-center">
+                        <span id="timeDisplay" class="text-5xl md:text-6xl font-extrabold tracking-tight drop-shadow-lg tabular-nums">
+                            25:00
+                        </span>
+                        <span id="timerStatusText" class="text-xs md:text-sm tracking-widest opacity-80 mt-2 font-semibold">
+                            準備開始專注
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 計時控制按鈕列 -->
+                <div class="flex items-center space-x-3 md:space-x-4 mt-3">
+                    <button id="startPauseBtn" onclick="toggleTimer()" aria-label="開始或暫停番茄鐘" class="glass-button px-8 py-3.5 rounded-2xl text-base md:text-lg font-bold flex items-center space-x-2 shadow-xl hover:scale-105 active:scale-95 transition-transform">
+                        <span id="startPauseIcon">▶</span>
+                        <span id="startPauseText">開始專注</span>
+                    </button>
+                    <button onclick="resetTimer()" aria-label="重置番茄鐘" title="重置計時 (R)" class="glass-button p-3.5 rounded-2xl text-lg hover:rotate-180 transition-transform duration-500">
+                        🔄
+                    </button>
+                    <button onclick="skipTimer()" aria-label="跳過目前階段" title="跳過目前階段 (S)" class="glass-button p-3.5 rounded-2xl text-lg hover:translate-x-1 transition-transform">
+                        ⏭️
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==============================================================
+                 工具面板 2：⏰ 鬧鐘 (Alarm)
+                 ============================================================== -->
+            <div id="panel-alarm" class="tool-panel hidden glass-card p-6 md:p-8 flex flex-col">
+                <!-- 頂部即時數位時鐘 -->
+                <div class="text-center pb-6 mb-6 border-b border-white/15">
+                    <div id="alarmLiveDate" class="text-xs md:text-sm font-semibold text-white/75 tracking-wider mb-1">
+                        2026年11月29日 星期日
+                    </div>
+                    <div id="alarmLiveClock" class="text-5xl md:text-6xl font-extrabold tracking-tight drop-shadow-lg tabular-nums">
+                        13:25:00
+                    </div>
+                </div>
+
+                <!-- 新增鬧鐘表單 -->
+                <form onsubmit="addAlarm(event)" class="flex flex-col sm:flex-row gap-2.5 mb-5">
+                    <input type="time" id="alarmTimeInput" required class="glass-input px-4 py-2.5 rounded-xl text-base font-bold tabular-nums sm:w-36 text-center">
+                    <input type="text" id="alarmLabelInput" placeholder="鬧鐘標籤（例如：午休起床、開會提醒）" maxlength="30" class="glass-input flex-grow px-4 py-2.5 rounded-xl text-sm font-medium">
+                    <button type="submit" class="glass-button px-5 py-2.5 rounded-xl text-sm font-bold shrink-0">
+                        + 新增鬧鐘
+                    </button>
+                </form>
+
+                <!-- 鬧鐘列表 -->
+                <div id="alarmList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    <!-- 動態渲染 Alarms -->
+                </div>
+            </div>
+
+            <!-- ==============================================================
+                 工具面板 3：⏳ 倒數計時器 (Countdown Timer)
+                 ============================================================== -->
+            <div id="panel-timer" class="tool-panel hidden glass-card p-6 md:p-8 flex flex-col items-center justify-center text-center">
+                <!-- 快速預設時間按鈕 -->
+                <div class="flex flex-wrap justify-center gap-2 mb-4">
+                    <button onclick="setCustomCountdown(0, 1, 0)" class="glass-button px-3 py-1.5 rounded-xl text-xs font-semibold">1 分鐘</button>
+                    <button onclick="setCustomCountdown(0, 3, 0)" class="glass-button px-3 py-1.5 rounded-xl text-xs font-semibold">🍜 3 分鐘</button>
+                    <button onclick="setCustomCountdown(0, 5, 0)" class="glass-button px-3 py-1.5 rounded-xl text-xs font-semibold">5 分鐘</button>
+                    <button onclick="setCustomCountdown(0, 10, 0)" class="glass-button px-3 py-1.5 rounded-xl text-xs font-semibold">10 分鐘</button>
+                    <button onclick="setCustomCountdown(0, 30, 0)" class="glass-button px-3 py-1.5 rounded-xl text-xs font-semibold">30 分鐘</button>
+                </div>
+
+                <!-- 倒數圓環與數字 -->
+                <div class="relative my-3 flex items-center justify-center no-select">
+                    <svg class="w-64 h-64 md:w-72 md:h-72 drop-shadow-2xl" viewBox="0 0 260 260">
+                        <circle cx="130" cy="130" r="110" stroke="rgba(255, 255, 255, 0.15)" stroke-width="11" fill="none" />
+                        <circle id="cdProgressRing" class="progress-ring-circle" cx="130" cy="130" r="110" stroke="url(#gradientCd)" stroke-width="11" stroke-linecap="round" fill="none" stroke-dasharray="691.15" stroke-dashoffset="0" />
+                        <defs>
+                            <linearGradient id="gradientCd" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff" />
+                                <stop offset="100%" stop-color="#38BDF8" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="absolute flex flex-col items-center justify-center">
+                        <span id="cdTimeDisplay" class="text-4xl md:text-5xl font-extrabold tracking-tight drop-shadow-lg tabular-nums">
+                            00:05:00
+                        </span>
+                        <span id="cdStatusText" class="text-xs tracking-widest opacity-80 mt-2 font-semibold">
+                            設定時間或點擊開始
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 自訂 時 / 分 / 秒 輸入欄 -->
+                <div id="cdInputGroup" class="flex items-center justify-center space-x-2 my-3">
+                    <div class="flex flex-col items-center">
+                        <input type="number" id="cdHoursInput" min="0" max="23" value="0" onchange="applyCountdownInputs()" class="glass-input w-16 py-2 rounded-xl text-center font-bold text-base tabular-nums">
+                        <span class="text-[11px] text-white/65 mt-1">時</span>
+                    </div>
+                    <span class="text-xl font-bold pb-4">:</span>
+                    <div class="flex flex-col items-center">
+                        <input type="number" id="cdMinutesInput" min="0" max="59" value="5" onchange="applyCountdownInputs()" class="glass-input w-16 py-2 rounded-xl text-center font-bold text-base tabular-nums">
+                        <span class="text-[11px] text-white/65 mt-1">分</span>
+                    </div>
+                    <span class="text-xl font-bold pb-4">:</span>
+                    <div class="flex flex-col items-center">
+                        <input type="number" id="cdSecondsInput" min="0" max="59" value="0" onchange="applyCountdownInputs()" class="glass-input w-16 py-2 rounded-xl text-center font-bold text-base tabular-nums">
+                        <span class="text-[11px] text-white/65 mt-1">秒</span>
+                    </div>
+                </div>
+
+                <!-- 計時器控制按鈕 -->
+                <div class="flex items-center space-x-4 mt-2">
+                    <button id="cdStartPauseBtn" onclick="toggleCountdown()" class="glass-button px-8 py-3.5 rounded-2xl text-base md:text-lg font-bold flex items-center space-x-2 shadow-xl hover:scale-105 active:scale-95 transition-transform">
+                        <span id="cdStartPauseIcon">▶</span>
+                        <span id="cdStartPauseText">開始倒數</span>
+                    </button>
+                    <button onclick="resetCountdown()" title="重置倒數計時 (R)" class="glass-button p-3.5 rounded-2xl text-lg hover:rotate-180 transition-transform duration-500">
+                        🔄
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==============================================================
+                 工具面板 4：⏱️ 碼錶 (Stopwatch)
+                 ============================================================== -->
+            <div id="panel-stopwatch" class="tool-panel hidden glass-card p-6 md:p-8 flex flex-col items-center justify-center text-center">
+                <div class="text-xs font-semibold tracking-widest uppercase text-white/75 mb-2">
+                    PRECISION STOPWATCH
+                </div>
+
+                <!-- 碼錶主數字顯示 -->
+                <div class="my-6 py-6 px-6 rounded-3xl bg-white/10 border border-white/20 w-full max-w-md shadow-inner no-select">
+                    <div id="swMainDisplay" class="text-5xl md:text-6xl font-extrabold tracking-tight drop-shadow-lg tabular-nums">
+                        00:00<span class="text-3xl md:text-4xl text-yellow-200">.00</span>
+                    </div>
+                    <div id="swCurrentLapDisplay" class="text-xs md:text-sm text-white/70 mt-2 font-medium tabular-nums">
+                        當前單圈：00:00.00
+                    </div>
+                </div>
+
+                <!-- 碼錶控制按鈕 -->
+                <div class="flex items-center space-x-3 md:space-x-4 mb-6">
+                    <button id="swStartPauseBtn" onclick="toggleStopwatch()" class="glass-button px-8 py-3.5 rounded-2xl text-base md:text-lg font-bold flex items-center space-x-2 shadow-xl hover:scale-105 active:scale-95 transition-transform">
+                        <span id="swStartPauseIcon">▶</span>
+                        <span id="swStartPauseText">開始計時</span>
+                    </button>
+                    <button id="swLapBtn" onclick="recordStopwatchLap()" disabled class="glass-button px-5 py-3.5 rounded-2xl text-sm md:text-base font-bold opacity-50 cursor-not-allowed">
+                        🚩 計圈
+                    </button>
+                    <button onclick="resetStopwatch()" title="歸零 (R)" class="glass-button p-3.5 rounded-2xl text-lg hover:rotate-180 transition-transform duration-500">
+                        🔄
+                    </button>
+                </div>
+
+                <!-- 分段計圈紀錄列表 -->
+                <div id="swLapsContainer" class="w-full max-w-md max-h-48 overflow-y-auto space-y-2 pr-1 text-left">
+                    <!-- 動態渲染 Laps -->
+                </div>
+            </div>
+
+            <!-- ==============================================================
+                 共用環境音效控制面板 (Web Audio API Engine)
+                 ============================================================== -->
+            <div class="glass-card p-6">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                    <h2 class="text-base md:text-lg font-bold flex items-center space-x-2">
+                        <span>🎧</span>
+                        <span>環境白噪音混音台</span>
+                    </h2>
+                    <div class="flex items-center space-x-2">
+                        <button id="stopAllSoundsBtn" onclick="stopAllSounds()" class="hidden glass-button px-2.5 py-1.5 rounded-xl text-xs font-semibold text-yellow-200 hover:text-white">
+                            全部靜音
+                        </button>
+                        <div class="flex items-center space-x-2 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
+                            <span class="text-xs font-semibold">主音量</span>
+                            <input type="range" id="masterVolume" aria-label="主音量控制" min="0" max="1" step="0.01" value="0.8" oninput="updateMasterVolume(this.value)" class="w-16 md:w-20">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <!-- 🌧️ 雨聲 -->
+                    <div id="card-rain" class="glass-subcard flex items-center justify-between p-3 rounded-2xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <span class="text-2xl shrink-0">🌧️</span>
+                            <div class="truncate">
+                                <div class="font-semibold text-sm flex items-center gap-1.5">
+                                    <span>自然雨聲</span>
+                                    <span id="dot-rain" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+                                </div>
+                                <div class="text-xs text-white/65 truncate">細密雨幕與清脆雨滴聲</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2.5 shrink-0 ml-2">
+                            <input type="range" id="vol-rain" aria-label="自然雨聲音量" min="0" max="1" step="0.01" value="0.5" oninput="setSoundVolume('rain', this.value)" class="w-14 md:w-16">
+                            <button id="btn-rain" onclick="toggleSound('rain')" class="glass-button px-3 py-1.5 rounded-xl text-xs font-bold min-w-[52px]">播放</button>
+                        </div>
+                    </div>
+
+                    <!-- 🌊 海浪聲 -->
+                    <div id="card-ocean" class="glass-subcard flex items-center justify-between p-3 rounded-2xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <span class="text-2xl shrink-0">🌊</span>
+                            <div class="truncate">
+                                <div class="font-semibold text-sm flex items-center gap-1.5">
+                                    <span>海浪潮汐</span>
+                                    <span id="dot-ocean" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+                                </div>
+                                <div class="text-xs text-white/65 truncate">規律起伏的深海浪潮聲</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2.5 shrink-0 ml-2">
+                            <input type="range" id="vol-ocean" aria-label="海浪潮汐音量" min="0" max="1" step="0.01" value="0.5" oninput="setSoundVolume('ocean', this.value)" class="w-14 md:w-16">
+                            <button id="btn-ocean" onclick="toggleSound('ocean')" class="glass-button px-3 py-1.5 rounded-xl text-xs font-bold min-w-[52px]">播放</button>
+                        </div>
+                    </div>
+
+                    <!-- 🔥 篝火聲 -->
+                    <div id="card-bonfire" class="glass-subcard flex items-center justify-between p-3 rounded-2xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <span class="text-2xl shrink-0">🔥</span>
+                            <div class="truncate">
+                                <div class="font-semibold text-sm flex items-center gap-1.5">
+                                    <span>營火柴爆</span>
+                                    <span id="dot-bonfire" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+                                </div>
+                                <div class="text-xs text-white/65 truncate">溫暖爐火與木柴劈啪聲</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2.5 shrink-0 ml-2">
+                            <input type="range" id="vol-bonfire" aria-label="營火柴爆音量" min="0" max="1" step="0.01" value="0.5" oninput="setSoundVolume('bonfire', this.value)" class="w-14 md:w-16">
+                            <button id="btn-bonfire" onclick="toggleSound('bonfire')" class="glass-button px-3 py-1.5 rounded-xl text-xs font-bold min-w-[52px]">播放</button>
+                        </div>
+                    </div>
+
+                    <!-- ☕ 咖啡廳 -->
+                    <div id="card-cafe" class="glass-subcard flex items-center justify-between p-3 rounded-2xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <span class="text-2xl shrink-0">☕</span>
+                            <div class="truncate">
+                                <div class="font-semibold text-sm flex items-center gap-1.5">
+                                    <span>人文咖啡廳</span>
+                                    <span id="dot-cafe" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+                                </div>
+                                <div class="text-xs text-white/65 truncate">柔和背景交談與環境氛圍</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2.5 shrink-0 ml-2">
+                            <input type="range" id="vol-cafe" aria-label="人文咖啡廳音量" min="0" max="1" step="0.01" value="0.4" oninput="setSoundVolume('cafe', this.value)" class="w-14 md:w-16">
+                            <button id="btn-cafe" onclick="toggleSound('cafe')" class="glass-button px-3 py-1.5 rounded-xl text-xs font-bold min-w-[52px]">播放</button>
+                        </div>
+                    </div>
+
+                    <!-- 🐦 森林鳥鳴 -->
+                    <div id="card-birds" class="glass-subcard flex items-center justify-between p-3 rounded-2xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <span class="text-2xl shrink-0">🐦</span>
+                            <div class="truncate">
+                                <div class="font-semibold text-sm flex items-center gap-1.5">
+                                    <span>森林晨鳥</span>
+                                    <span id="dot-birds" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+                                </div>
+                                <div class="text-xs text-white/65 truncate">清晨林間的清脆鳥鳴聲</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2.5 shrink-0 ml-2">
+                            <input type="range" id="vol-birds" aria-label="森林晨鳥音量" min="0" max="1" step="0.01" value="0.3" oninput="setSoundVolume('birds', this.value)" class="w-14 md:w-16">
+                            <button id="btn-birds" onclick="toggleSound('birds')" class="glass-button px-3 py-1.5 rounded-xl text-xs font-bold min-w-[52px]">播放</button>
+                        </div>
+                    </div>
+
+                    <!-- 🤍 白噪音 -->
+                    <div id="card-white" class="glass-subcard flex items-center justify-between p-3 rounded-2xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <span class="text-2xl shrink-0">🤍</span>
+                            <div class="truncate">
+                                <div class="font-semibold text-sm flex items-center gap-1.5">
+                                    <span>極簡白噪音</span>
+                                    <span id="dot-white" class="hidden w-2 h-2 rounded-full bg-yellow-300 animate-pulse-dot"></span>
+                                </div>
+                                <div class="text-xs text-white/65 truncate">穩定遮蔽外界干擾的純淨聲</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2.5 shrink-0 ml-2">
+                            <input type="range" id="vol-white" aria-label="極簡白噪音音量" min="0" max="1" step="0.01" value="0.3" oninput="setSoundVolume('white', this.value)" class="w-14 md:w-16">
+                            <button id="btn-white" onclick="toggleSound('white')" class="glass-button px-3 py-1.5 rounded-xl text-xs font-bold min-w-[52px]">播放</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 右側輔助卡片：待辦事項與統計日誌 (5 columns on large) -->
+        <section class="lg:col-span-5 flex flex-col space-y-6">
+            
+            <!-- 待辦事項清單 To-Do List -->
+            <div class="glass-card p-6 flex flex-col h-[410px]">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-base md:text-lg font-bold flex items-center space-x-2">
+                        <span>📋</span>
+                        <span>專注任務清單</span>
+                    </h2>
+                    <div class="flex items-center space-x-2">
+                        <button id="clearCompletedBtn" onclick="clearCompletedTodos()" class="hidden text-xs text-white/70 hover:text-white underline">
+                            清除已完成
+                        </button>
+                        <span id="todoCountDisplay" class="text-xs px-2.5 py-1 rounded-full bg-white/20 font-medium tabular-nums">
+                            0 / 0 完成
+                        </span>
+                    </div>
+                </div>
+
+                <form onsubmit="addTodo(event)" class="flex space-x-2 mb-4">
+                    <input type="text" id="todoInput" placeholder="+ 新增任務（點擊任務鎖定專注）" class="glass-input flex-grow px-3.5 py-2 rounded-xl text-sm font-medium min-w-0">
+                    <input type="number" id="todoEstInput" min="1" max="20" value="1" title="預估番茄鐘數" aria-label="預估番茄鐘數" class="glass-input w-14 px-2 py-2 rounded-xl text-sm font-bold text-center shrink-0">
+                    <button type="submit" class="glass-button px-3.5 py-2 rounded-xl font-bold text-sm shrink-0">
+                        新增
+                    </button>
+                </form>
+
+                <div id="todoList" class="flex-grow overflow-y-auto space-y-2.5 pr-1">
+                    <!-- 動態渲染 Tasks -->
+                </div>
+            </div>
+
+            <!-- 數據分析與趨勢圖表 Chart.js -->
+            <div class="glass-card p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-base md:text-lg font-bold flex items-center space-x-2">
+                            <span>📊</span>
+                            <span>專注數據分析</span>
+                        </h2>
+                        <p id="totalFocusSummary" class="text-xs text-white/70 mt-0.5">累計專注 0 分鐘</p>
+                    </div>
+                    <div class="flex space-x-1 bg-black/15 p-1 rounded-xl text-xs">
+                        <button id="chartWeekBtn" onclick="switchChartMode('week')" class="px-2.5 py-1 rounded-lg font-semibold bg-white/30 text-white">
+                            本週
+                        </button>
+                        <button id="chartMonthBtn" onclick="switchChartMode('month')" class="px-2.5 py-1 rounded-lg font-semibold text-white/70 hover:text-white">
+                            本月
+                        </button>
+                    </div>
+                </div>
+
+                <div class="w-full h-44 relative">
+                    <canvas id="focusChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 時間戳記詳細日誌 (Logs) -->
+            <div class="glass-card p-6">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-base md:text-lg font-bold flex items-center space-x-2">
+                        <span>📜</span>
+                        <span>完成時間戳記紀錄</span>
+                    </h2>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="exportLogsCSV()" class="text-xs text-yellow-200 hover:text-white underline">
+                            匯出 CSV
+                        </button>
+                        <button onclick="clearLogs()" class="text-xs text-white/60 hover:text-white underline">
+                            清空紀錄
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="logsContainer" class="max-h-44 overflow-y-auto space-y-2 pr-1 text-xs">
+                    <!-- 動態渲染 Logs -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 時間設定 Modal (Settings) -->
+    <div id="settingsModal" onclick="if(event.target === this) closeSettingsModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md hidden transition-opacity duration-300">
+        <div class="glass-card p-6 md:p-8 w-full max-w-md mx-4 relative">
+            <h3 class="text-xl font-bold mb-5 flex items-center space-x-2">
+                <span>⚙️</span>
+                <span>番茄鐘與偏好設定</span>
+            </h3>
+
+            <div class="space-y-4 mb-6">
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5 text-white/90">🎯 專注 (分)</label>
+                        <input type="number" id="settingFocusInput" min="1" max="180" class="glass-input w-full px-3 py-2 rounded-xl font-bold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5 text-white/90">☕ 短休息 (分)</label>
+                        <input type="number" id="settingBreakInput" min="1" max="60" class="glass-input w-full px-3 py-2 rounded-xl font-bold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5 text-white/90">🌴 長休息 (分)</label>
+                        <input type="number" id="settingLongBreakInput" min="1" max="90" class="glass-input w-full px-3 py-2 rounded-xl font-bold text-center">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5 text-white/90">🔄 長休息間隔（每完成幾次專注）</label>
+                    <input type="number" id="settingIntervalInput" min="2" max="10" class="glass-input w-full px-4 py-2 rounded-xl font-bold text-center">
+                </div>
+
+                <div class="pt-2 border-t border-white/15 space-y-3">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-sm font-medium">專注結束後自動開始休息</span>
+                        <input type="checkbox" id="settingAutoBreak" class="w-4 h-4 rounded accent-yellow-300 cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-sm font-medium">休息結束後自動開始專注</span>
+                        <input type="checkbox" id="settingAutoFocus" class="w-4 h-4 rounded accent-yellow-300 cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex space-x-3 justify-end">
+                <button onclick="closeSettingsModal()" class="glass-button px-5 py-2.5 rounded-xl text-sm font-semibold">
+                    取消
+                </button>
+                <button onclick="saveSettings()" class="glass-button px-6 py-2.5 rounded-xl text-sm font-bold bg-white/30">
+                    儲存設定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 應用邏輯 -->
+    <script>
+        /* ==========================================================================
+           0. 非阻塞式 Toast 提示與分頁標題控制器
+           ========================================================================== */
+        let activeTool = 'pomodoro'; // 'pomodoro' | 'alarm' | 'timer' | 'stopwatch'
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const borderAccent = type === 'success' ? 'border-yellow-300/70' : 'border-white/35';
+            toast.className = `pointer-events-auto px-5 py-3 rounded-2xl bg-slate-900/85 backdrop-blur-xl border ${borderAccent} text-white text-sm font-semibold shadow-2xl flex items-center justify-between space-x-3 transition-all duration-300 transform -translate-y-3 opacity-0 w-full`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-white/60 hover:text-white text-xs ml-2">✕</button>
+            `;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('-translate-y-3', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('-translate-y-3', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+
+        function sendDesktopNotification(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body });
+            }
+        }
+
+        function switchTool(toolName) {
+            activeTool = toolName;
+            document.querySelectorAll('.tool-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`panel-${toolName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`nav-${toolName}`).classList.add('active');
+
+            updateGlobalDocumentTitle();
+        }
+
+        function updateGlobalDocumentTitle() {
+            if (isRunning) {
+                const mins = Math.floor(timeRemaining / 60);
+                const secs = timeRemaining % 60;
+                const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                document.title = `${formatted} - ${getModeLabel(currentMode)}中 | Glass Time`;
+                return;
+            }
+            if (cdIsRunning) {
+                document.title = `${formatHMS(cdRemainingSec)} - 倒數計時 | Glass Time`;
+                return;
+            }
+            if (swIsRunning) {
+                document.title = `${formatStopwatchShort(swElapsedMs)} - 碼錶計時 | Glass Time`;
+                return;
+            }
+            document.title = 'Glass Time Studio | 玻璃擬態多功能時間中心';
+        }
+
+        /* ==========================================================================
+           1. Web Audio API 高音質擬真聲學引擎 (含鬧鈴與環境白噪音)
+           ========================================================================== */
+        class WebSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.activeNodes = {};
+                this.masterVolValue = 0.8;
+                this.alarmLoopId = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.setValueAtTime(this.masterVolValue, this.ctx.currentTime);
+                    this.masterGain.connect(this.ctx.destination);
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            setMasterVolume(val) {
+                this.masterVolValue = parseFloat(val);
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.masterVolValue, this.ctx.currentTime, 0.05);
+                }
+            }
+
+            /* --- 溫和提示磬聲 (番茄鐘 / 倒數計時器結束) --- */
+            playChime() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const subOsc = this.ctx.createOscillator();
+                const subGain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(261.63, now + 1.8);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.6, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+
+                subOsc.type = 'sine';
+                subOsc.frequency.setValueAtTime(1046.50, now);
+                subGain.gain.setValueAtTime(0.15, now);
+                subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+
+                osc.connect(gain);
+                subOsc.connect(subGain);
+                subGain.connect(this.masterGain);
+                gain.connect(this.masterGain);
+
+                osc.start(now);
+                subOsc.start(now);
+                osc.stop(now + 2.6);
+                subOsc.stop(now + 2.6);
+            }
+
+            /* --- 循環電子和弦鬧鈴 (鬧鐘專用) --- */
+            startAlarmRingtone() {
+                this.stopAlarmRingtone();
+                this.init();
+
+                const playPattern = () => {
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const notes = [587.33, 739.99, 880.00, 1174.66]; // D5, F#5, A5, D6 明亮和弦
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        const start = now + idx * 0.14;
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.001, start);
+                        gain.gain.linearRampToValueAtTime(0.35, start + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(start);
+                        osc.stop(start + 0.48);
+                    });
+                };
+
+                playPattern();
+                this.alarmLoopId = setInterval(playPattern, 1400);
+            }
+
+            stopAlarmRingtone() {
+                if (this.alarmLoopId) {
+                    clearInterval(this.alarmLoopId);
+                    this.alarmLoopId = null;
+                }
+            }
+
+            /* --- 6 種具備獨特聲學特徵的環境白噪音 --- */
+            startSound(type, volume = 0.5) {
+                this.init();
+                if (this.activeNodes[type]) return;
+
+                const now = this.ctx.currentTime;
+                const targetVol = Math.max(0.001, parseFloat(volume));
+                const soundGroup = { gain: this.ctx.createGain(), intervalId: null, nodes: [] };
+                
+                soundGroup.gain.gain.setValueAtTime(0.001, now);
+                soundGroup.gain.gain.linearRampToValueAtTime(targetVol, now + 0.3);
+                soundGroup.gain.connect(this.masterGain);
+
+                const bufferSize = 2 * this.ctx.sampleRate;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+
+                if (type === 'white') {
+                    const whiteSource = this.ctx.createBufferSource();
+                    whiteSource.buffer = noiseBuffer;
+                    whiteSource.loop = true;
+                    whiteSource.connect(soundGroup.gain);
+                    whiteSource.start();
+                    soundGroup.nodes.push(whiteSource);
+
+                } else if (type === 'rain') {
+                    const rainSource = this.ctx.createBufferSource();
+                    rainSource.buffer = noiseBuffer;
+                    rainSource.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1200, now);
+
+                    rainSource.connect(filter);
+                    filter.connect(soundGroup.gain);
+                    rainSource.start();
+                    soundGroup.nodes.push(rainSource);
+
+                    soundGroup.intervalId = setInterval(() => {
+                        if (!this.activeNodes['rain']) return;
+                        const t = this.ctx.currentTime;
+                        const dropOsc = this.ctx.createOscillator();
+                        const dropGain = this.ctx.createGain();
+                        dropOsc.type = 'sine';
+                        dropOsc.frequency.setValueAtTime(2000 + Math.random() * 3000, t);
+                        dropGain.gain.setValueAtTime(0.03 * Math.random(), t);
+                        dropGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+
+                        dropOsc.connect(dropGain);
+                        dropGain.connect(soundGroup.gain);
+                        dropOsc.onended = () => {
+                            dropOsc.disconnect();
+                            dropGain.disconnect();
+                        };
+                        dropOsc.start(t);
+                        dropOsc.stop(t + 0.05);
+                    }, 45);
+
+                } else if (type === 'ocean') {
+                    const oceanSource = this.ctx.createBufferSource();
+                    oceanSource.buffer = noiseBuffer;
+                    oceanSource.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(400, now);
+
+                    const lfo = this.ctx.createOscillator();
+                    lfo.frequency.setValueAtTime(0.08, now);
+
+                    const lfoGain = this.ctx.createGain();
+                    lfoGain.gain.setValueAtTime(350, now);
+
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(filter.frequency);
+
+                    oceanSource.connect(filter);
+                    filter.connect(soundGroup.gain);
+
+                    oceanSource.start();
+                    lfo.start();
+                    soundGroup.nodes.push(oceanSource, lfo);
+
+                } else if (type === 'bonfire') {
+                    const fireSource = this.ctx.createBufferSource();
+                    fireSource.buffer = noiseBuffer;
+                    fireSource.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(600, now);
+
+                    fireSource.connect(filter);
+                    filter.connect(soundGroup.gain);
+                    fireSource.start();
+                    soundGroup.nodes.push(fireSource);
+
+                    const shortLen = Math.floor(0.03 * this.ctx.sampleRate);
+                    const crackleBuf = this.ctx.createBuffer(1, shortLen, this.ctx.sampleRate);
+                    const crackleData = crackleBuf.getChannelData(0);
+                    for (let i = 0; i < shortLen; i++) {
+                        crackleData[i] = Math.random() * 2 - 1;
+                    }
+
+                    soundGroup.intervalId = setInterval(() => {
+                        if (!this.activeNodes['bonfire']) return;
+                        if (Math.random() < 0.35) {
+                            const t = this.ctx.currentTime;
+                            const crackleGain = this.ctx.createGain();
+                            const crackleSrc = this.ctx.createBufferSource();
+                            crackleSrc.buffer = crackleBuf;
+                            crackleGain.gain.setValueAtTime(0.14 * Math.random(), t);
+                            crackleGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+
+                            crackleSrc.connect(crackleGain);
+                            crackleGain.connect(soundGroup.gain);
+                            crackleSrc.onended = () => {
+                                crackleSrc.disconnect();
+                                crackleGain.disconnect();
+                            };
+                            crackleSrc.start(t);
+                        }
+                    }, 65);
+
+                } else if (type === 'cafe') {
+                    const cafeSource = this.ctx.createBufferSource();
+                    cafeSource.buffer = noiseBuffer;
+                    cafeSource.loop = true;
+
+                    const f1 = this.ctx.createBiquadFilter();
+                    f1.type = 'bandpass';
+                    f1.frequency.setValueAtTime(500, now);
+                    f1.Q.setValueAtTime(3, now);
+
+                    const f2 = this.ctx.createBiquadFilter();
+                    f2.type = 'bandpass';
+                    f2.frequency.setValueAtTime(1200, now);
+                    f2.Q.setValueAtTime(4, now);
+
+                    cafeSource.connect(f1);
+                    cafeSource.connect(f2);
+                    f1.connect(soundGroup.gain);
+                    f2.connect(soundGroup.gain);
+
+                    cafeSource.start();
+                    soundGroup.nodes.push(cafeSource);
+
+                } else if (type === 'birds') {
+                    soundGroup.intervalId = setInterval(() => {
+                        if (!this.activeNodes['birds']) return;
+                        if (Math.random() < 0.45) {
+                            const t = this.ctx.currentTime;
+                            const birdOsc = this.ctx.createOscillator();
+                            const birdGain = this.ctx.createGain();
+
+                            birdOsc.type = 'sine';
+                            const baseFreq = 2400 + Math.random() * 1200;
+                            birdOsc.frequency.setValueAtTime(baseFreq, t);
+                            birdOsc.frequency.exponentialRampToValueAtTime(baseFreq + 800, t + 0.1);
+
+                            birdGain.gain.setValueAtTime(0.001, t);
+                            birdGain.gain.linearRampToValueAtTime(0.15, t + 0.02);
+                            birdGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+                            birdOsc.connect(birdGain);
+                            birdGain.connect(soundGroup.gain);
+                            birdOsc.onended = () => {
+                                birdOsc.disconnect();
+                                birdGain.disconnect();
+                            };
+                            birdOsc.start(t);
+                            birdOsc.stop(t + 0.13);
+                        }
+                    }, 1800);
+                }
+
+                this.activeNodes[type] = soundGroup;
+            }
+
+            stopSound(type) {
+                const soundGroup = this.activeNodes[type];
+                if (!soundGroup) return;
+
+                delete this.activeNodes[type];
+                if (soundGroup.intervalId) clearInterval(soundGroup.intervalId);
+
+                const now = this.ctx.currentTime;
+                soundGroup.gain.gain.cancelScheduledValues(now);
+                soundGroup.gain.gain.setValueAtTime(Math.max(0.001, soundGroup.gain.gain.value), now);
+                soundGroup.gain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+
+                setTimeout(() => {
+                    soundGroup.nodes.forEach(node => {
+                        try { node.stop(); node.disconnect(); } catch (e) {}
+                    });
+                    try { soundGroup.gain.disconnect(); } catch (e) {}
+                }, 280);
+            }
+
+            setVolume(type, val) {
+                if (this.activeNodes[type] && this.ctx) {
+                    this.activeNodes[type].gain.gain.setTargetAtTime(parseFloat(val), this.ctx.currentTime, 0.05);
+                }
+            }
+        }
+
+        const soundEngine = new WebSoundEngine();
+
+        /* ==========================================================================
+           2. 資料狀態與 localStorage 儲存模組 (State Management)
+           ========================================================================== */
+        const DEFAULT_STATE = {
+            settings: {
+                focusDuration: 25,
+                breakDuration: 5,
+                longBreakDuration: 15,
+                longBreakInterval: 4,
+                autoStartBreak: false,
+                autoStartFocus: false,
+                theme: 'theme-tomato',
+                masterVolume: 0.8
+            },
+            todos: [
+                { id: '1', text: '研讀資料與系統分析', completed: false, pomodoros: 1, estPomodoros: 3 },
+                { id: '2', text: '撰寫報告與視覺介面設計', completed: false, pomodoros: 0, estPomodoros: 2 }
+            ],
+            alarms: [
+                { id: 'a1', time: '08:30', label: '晨間專注準備', enabled: false }
+            ],
+            logs: [],
+            activeTaskId: null,
+            completedPomodorosInCycle: 0
+        };
+
+        let savedData = JSON.parse(localStorage.getItem('glass_pomodoro_data')) || {};
+        let appState = {
+            ...DEFAULT_STATE,
+            ...savedData,
+            settings: { ...DEFAULT_STATE.settings, ...(savedData.settings || {}) },
+            alarms: Array.isArray(savedData.alarms) ? savedData.alarms : DEFAULT_STATE.alarms
+        };
+
+        function saveState() {
+            localStorage.setItem('glass_pomodoro_data', JSON.stringify(appState));
+        }
+
+        /* ==========================================================================
+           3. 番茄鐘核心邏輯 (Pomodoro Controller)
+           ========================================================================== */
+        let timerInterval = null;
+        let isRunning = false;
+        let currentMode = 'focus';
+        let timeRemaining = appState.settings.focusDuration * 60;
+        let totalDuration = appState.settings.focusDuration * 60;
+        let endTimeTimestamp = null;
+
+        const timeDisplay = document.getElementById('timeDisplay');
+        const timerStatusText = document.getElementById('timerStatusText');
+        const startPauseIcon = document.getElementById('startPauseIcon');
+        const startPauseText = document.getElementById('startPauseText');
+        const progressRing = document.getElementById('progressRing');
+        const circumference = 2 * Math.PI * 110;
+
+        function getModeDuration(mode) {
+            if (mode === 'focus') return appState.settings.focusDuration;
+            if (mode === 'longBreak') return appState.settings.longBreakDuration;
+            return appState.settings.breakDuration;
+        }
+
+        function getModeLabel(mode) {
+            if (mode === 'focus') return '專注';
+            if (mode === 'longBreak') return '長休息';
+            return '短休息';
+        }
+
+        function updateCycleIndicator() {
+            const interval = appState.settings.longBreakInterval || 4;
+            const current = appState.completedPomodorosInCycle % interval;
+            document.getElementById('cycleIndicator').textContent = `🍅 ${current} / ${interval} 輪`;
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeRemaining / 60);
+            const secs = timeRemaining % 60;
+            timeDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const progress = totalDuration > 0 ? timeRemaining / totalDuration : 0;
+            progressRing.style.strokeDashoffset = circumference - (progress * circumference);
+
+            document.getElementById('badge-pomodoro').classList.toggle('hidden', !isRunning);
+            updateGlobalDocumentTitle();
+        }
+
+        function toggleTimer() {
+            soundEngine.init();
+            isRunning ? pauseTimer() : startTimer();
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            startPauseIcon.textContent = '⏸';
+            startPauseText.textContent = '暫停計時';
+            timerStatusText.textContent = currentMode === 'focus' ? '專注進行中...' : '放鬆休息中...';
+
+            endTimeTimestamp = Date.now() + timeRemaining * 1000;
+
+            timerInterval = setInterval(() => {
+                const diffSeconds = Math.ceil((endTimeTimestamp - Date.now()) / 1000);
+                if (diffSeconds > 0) {
+                    if (diffSeconds !== timeRemaining) {
+                        timeRemaining = diffSeconds;
+                        updateTimerDisplay();
+                    }
+                } else {
+                    timeRemaining = 0;
+                    updateTimerDisplay();
+                    handleTimerCompletion();
+                }
+            }, 250);
+            updateTimerDisplay();
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            endTimeTimestamp = null;
+            startPauseIcon.textContent = '▶';
+            startPauseText.textContent = '繼續計時';
+            timerStatusText.textContent = '計時已暫停';
+            updateTimerDisplay();
+        }
+
+        function resetTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            endTimeTimestamp = null;
+
+            const dur = getModeDuration(currentMode);
+            timeRemaining = dur * 60;
+            totalDuration = timeRemaining;
+
+            startPauseIcon.textContent = '▶';
+            startPauseText.textContent = `開始${getModeLabel(currentMode)}`;
+            timerStatusText.textContent = `準備開始${getModeLabel(currentMode)}`;
+            updateTimerDisplay();
+        }
+
+        function skipTimer() {
+            const nextMode = currentMode === 'focus' ? 'break' : 'focus';
+            switchMode(nextMode);
+            showToast(`已切換至「${getModeLabel(nextMode)}」模式`);
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            const btns = {
+                focus: document.getElementById('modeFocusBtn'),
+                break: document.getElementById('modeBreakBtn'),
+                longBreak: document.getElementById('modeLongBreakBtn')
+            };
+
+            const activeClass = 'px-4 py-2 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 bg-white/30 text-white shadow-md';
+            const inactiveClass = 'px-4 py-2 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 text-white/70 hover:text-white';
+
+            Object.keys(btns).forEach(k => {
+                btns[k].className = k === mode ? activeClass : inactiveClass;
+            });
+
+            resetTimer();
+        }
+
+        function handleTimerCompletion() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            endTimeTimestamp = null;
+            soundEngine.playChime();
+
+            if (currentMode === 'focus') {
+                appState.completedPomodorosInCycle = (appState.completedPomodorosInCycle || 0) + 1;
+                const interval = appState.settings.longBreakInterval || 4;
+                const nextMode = (appState.completedPomodorosInCycle % interval === 0) ? 'longBreak' : 'break';
+
+                const now = new Date();
+                const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                
+                let activeTaskName = '自由專注';
+                if (appState.activeTaskId) {
+                    const task = appState.todos.find(t => t.id === appState.activeTaskId);
+                    if (task) {
+                        task.pomodoros = (task.pomodoros || 0) + 1;
+                        activeTaskName = task.text;
+                    }
+                }
+
+                appState.logs.unshift({
+                    id: Date.now().toString(),
+                    timestamp: timeStr,
+                    duration: appState.settings.focusDuration,
+                    taskName: activeTaskName
+                });
+
+                saveState();
+                updateCycleIndicator();
+                renderTodos();
+                renderLogs();
+                updateChart();
+
+                const msg = nextMode === 'longBreak'
+                    ? '🎉 完成一輪專注！進入長休息時間吧。'
+                    : '🎉 專注完成！起來伸展喝口水，休息一下吧。';
+                showToast(msg, 'success');
+                sendDesktopNotification('🎉 專注完成！', msg);
+
+                switchMode(nextMode);
+                if (appState.settings.autoStartBreak) startTimer();
+            } else {
+                const msg = '⏰ 休息時間結束，準備好開始下一輪專注了嗎？';
+                showToast(msg, 'info');
+                sendDesktopNotification('⏰ 休息結束！', msg);
+
+                switchMode('focus');
+                if (appState.settings.autoStartFocus) startTimer();
+            }
+        }
+
+        /* ==========================================================================
+           4. ⏰ 鬧鐘模組 (Alarm Controller)
+           ========================================================================== */
+        let lastTriggeredMinuteKey = '';
+        let ringingAlarmObj = null;
+
+        function startLiveClockEngine() {
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+            const tick = () => {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                const timeStr = `${hh}:${mm}:${ss}`;
+                const hmStr = `${hh}:${mm}`;
+                const dateStr = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
+
+                document.getElementById('headerLiveClock').textContent = `現在時間 ${timeStr}`;
+                document.getElementById('alarmLiveClock').textContent = timeStr;
+                document.getElementById('alarmLiveDate').textContent = dateStr;
+
+                // 檢查是否有啟用的鬧鐘到達整分觸發時間
+                const currentMinuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${hmStr}`;
+                if (now.getSeconds() === 0 && lastTriggeredMinuteKey !== currentMinuteKey) {
+                    const matched = appState.alarms.find(a => a.enabled && a.time === hmStr);
+                    if (matched) {
+                        lastTriggeredMinuteKey = currentMinuteKey;
+                        triggerAlarm(matched);
+                    }
+                }
+            };
+
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        function renderAlarms() {
+            const listEl = document.getElementById('alarmList');
+            listEl.innerHTML = '';
+
+            const hasActiveAlarm = appState.alarms.some(a => a.enabled);
+            document.getElementById('badge-alarm').classList.toggle('hidden', !hasActiveAlarm);
+
+            if (appState.alarms.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center text-white/50 py-8">
+                        <p class="text-sm font-medium">尚未設定任何鬧鐘</p>
+                        <p class="text-xs mt-1">在上方選擇時間即可新增提醒鬧鐘</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sorted = [...appState.alarms].sort((a, b) => a.time.localeCompare(b.time));
+            sorted.forEach(alarm => {
+                const item = document.createElement('div');
+                item.className = `glass-subcard p-3.5 rounded-2xl flex items-center justify-between ${alarm.enabled ? 'border-yellow-300/45' : 'opacity-70'}`;
+                item.innerHTML = `
+                    <div>
+                        <div class="text-2xl font-extrabold tabular-nums tracking-tight">${alarm.time}</div>
+                        <div class="text-xs text-white/75 mt-0.5">${escapeHtml(alarm.label || '鬧鐘')}</div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="toggleAlarm('${alarm.id}')" aria-label="切換鬧鐘開關" class="alarm-switch ${alarm.enabled ? 'on' : ''}"></button>
+                        <button onclick="deleteAlarm('${alarm.id}')" aria-label="刪除鬧鐘" class="text-white/45 hover:text-white p-1.5 text-sm">✕</button>
+                    </div>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function addAlarm(e) {
+            e.preventDefault();
+            soundEngine.init();
+            const timeVal = document.getElementById('alarmTimeInput').value;
+            const labelVal = document.getElementById('alarmLabelInput').value.trim();
+            if (!timeVal) return;
+
+            appState.alarms.push({
+                id: Date.now().toString(),
+                time: timeVal,
+                label: labelVal || '鬧鐘提醒',
+                enabled: true
+            });
+            document.getElementById('alarmLabelInput').value = '';
+            saveState();
+            renderAlarms();
+            showToast(`⏰ 已設定 ${timeVal} 的鬧鐘`, 'success');
+        }
+
+        function toggleAlarm(id) {
+            soundEngine.init();
+            const alarm = appState.alarms.find(a => a.id === id);
+            if (alarm) {
+                alarm.enabled = !alarm.enabled;
+                saveState();
+                renderAlarms();
+            }
+        }
+
+        function deleteAlarm(id) {
+            appState.alarms = appState.alarms.filter(a => a.id !== id);
+            saveState();
+            renderAlarms();
+        }
+
+        function triggerAlarm(alarm) {
+            ringingAlarmObj = alarm;
+            document.getElementById('ringingTimeText').textContent = alarm.time;
+            document.getElementById('ringingLabelText').textContent = alarm.label || '鬧鐘響鈴';
+            document.getElementById('alarmRingingModal').classList.remove('hidden');
+            soundEngine.startAlarmRingtone();
+            sendDesktopNotification(`⏰ 鬧鐘響鈴 (${alarm.time})`, alarm.label || '時間到了！');
+        }
+
+        function stopRingingAlarm() {
+            soundEngine.stopAlarmRingtone();
+            document.getElementById('alarmRingingModal').classList.add('hidden');
+            ringingAlarmObj = null;
+        }
+
+        function snoozeRingingAlarm() {
+            soundEngine.stopAlarmRingtone();
+            document.getElementById('alarmRingingModal').classList.add('hidden');
+
+            const snoozeDate = new Date(Date.now() + 5 * 60 * 1000);
+            const snoozeTime = `${String(snoozeDate.getHours()).padStart(2, '0')}:${String(snoozeDate.getMinutes()).padStart(2, '0')}`;
+            const label = ringingAlarmObj ? `${ringingAlarmObj.label} (貪睡)` : '貪睡鬧鐘';
+
+            appState.alarms.push({
+                id: Date.now().toString(),
+                time: snoozeTime,
+                label: label,
+                enabled: true
+            });
+            saveState();
+            renderAlarms();
+            showToast(`💤 已設定 5 分鐘後 (${snoozeTime}) 再次提醒`);
+            ringingAlarmObj = null;
+        }
+
+        /* ==========================================================================
+           5. ⏳ 獨立倒數計時器模組 (Countdown Timer Controller)
+           ========================================================================== */
+        let cdInterval = null;
+        let cdIsRunning = false;
+        let cdTotalSec = 300;
+        let cdRemainingSec = 300;
+        let cdEndTimestamp = null;
+
+        function formatHMS(totalSeconds) {
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateCountdownDisplay() {
+            document.getElementById('cdTimeDisplay').textContent = formatHMS(cdRemainingSec);
+            const progress = cdTotalSec > 0 ? cdRemainingSec / cdTotalSec : 0;
+            document.getElementById('cdProgressRing').style.strokeDashoffset = circumference - (progress * circumference);
+            document.getElementById('badge-timer').classList.toggle('hidden', !cdIsRunning);
+            updateGlobalDocumentTitle();
+        }
+
+        function setCustomCountdown(h, m, s) {
+            if (cdIsRunning) pauseCountdown();
+            document.getElementById('cdHoursInput').value = h;
+            document.getElementById('cdMinutesInput').value = m;
+            document.getElementById('cdSecondsInput').value = s;
+            applyCountdownInputs();
+        }
+
+        function applyCountdownInputs() {
+            if (cdIsRunning) return;
+            const h = Math.max(0, Math.min(23, parseInt(document.getElementById('cdHoursInput').value) || 0));
+            const m = Math.max(0, Math.min(59, parseInt(document.getElementById('cdMinutesInput').value) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(document.getElementById('cdSecondsInput').value) || 0));
+            const total = h * 3600 + m * 60 + s;
+            cdTotalSec = total > 0 ? total : 60;
+            cdRemainingSec = cdTotalSec;
+            document.getElementById('cdStatusText').textContent = '準備開始倒數';
+            updateCountdownDisplay();
+        }
+
+        function toggleCountdown() {
+            soundEngine.init();
+            cdIsRunning ? pauseCountdown() : startCountdown();
+        }
+
+        function startCountdown() {
+            if (cdRemainingSec <= 0) applyCountdownInputs();
+            cdIsRunning = true;
+            document.getElementById('cdStartPauseIcon').textContent = '⏸';
+            document.getElementById('cdStartPauseText').textContent = '暫停倒數';
+            document.getElementById('cdStatusText').textContent = '倒數計時中...';
+            document.getElementById('cdInputGroup').classList.add('opacity-40', 'pointer-events-none');
+
+            cdEndTimestamp = Date.now() + cdRemainingSec * 1000;
+            cdInterval = setInterval(() => {
+                const diff = Math.ceil((cdEndTimestamp - Date.now()) / 1000);
+                if (diff > 0) {
+                    if (diff !== cdRemainingSec) {
+                        cdRemainingSec = diff;
+                        updateCountdownDisplay();
+                    }
+                } else {
+                    cdRemainingSec = 0;
+                    updateCountdownDisplay();
+                    completeCountdown();
+                }
+            }, 200);
+            updateCountdownDisplay();
+        }
+
+        function pauseCountdown() {
+            cdIsRunning = false;
+            clearInterval(cdInterval);
+            document.getElementById('cdStartPauseIcon').textContent = '▶';
+            document.getElementById('cdStartPauseText').textContent = '繼續倒數';
+            document.getElementById('cdStatusText').textContent = '倒數已暫停';
+            document.getElementById('cdInputGroup').classList.remove('opacity-40', 'pointer-events-none');
+            updateCountdownDisplay();
+        }
+
+        function resetCountdown() {
+            pauseCountdown();
+            applyCountdownInputs();
+            document.getElementById('cdStartPauseText').textContent = '開始倒數';
+        }
+
+        function completeCountdown() {
+            pauseCountdown();
+            document.getElementById('cdStartPauseText').textContent = '重新開始';
+            document.getElementById('cdStatusText').textContent = '倒數時間到！';
+            soundEngine.playChime();
+            showToast('⏳ 倒數計時器時間到！', 'success');
+            sendDesktopNotification('⏳ 倒數計時結束！', '你設定的倒數計時已經完成。');
+        }
+
+        /* ==========================================================================
+           6. ⏱️ 碼錶模組 (Stopwatch Controller)
+           ========================================================================== */
+        let swInterval = null;
+        let swIsRunning = false;
+        let swStartTimestamp = 0;
+        let swElapsedMs = 0;
+        let swLastLapMs = 0;
+        let swLaps = [];
+
+        function formatStopwatchHTML(ms) {
+            const totalCentis = Math.floor(ms / 10);
+            const centis = totalCentis % 100;
+            const totalSecs = Math.floor(totalCentis / 100);
+            const secs = totalSecs % 60;
+            const mins = Math.floor(totalSecs / 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}<span class="text-3xl md:text-4xl text-yellow-200">.${String(centis).padStart(2, '0')}</span>`;
+        }
+
+        function formatStopwatchShort(ms) {
+            const totalCentis = Math.floor(ms / 10);
+            const centis = totalCentis % 100;
+            const totalSecs = Math.floor(totalCentis / 100);
+            const secs = totalSecs % 60;
+            const mins = Math.floor(totalSecs / 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
+        }
+
+        function updateStopwatchDisplay() {
+            document.getElementById('swMainDisplay').innerHTML = formatStopwatchHTML(swElapsedMs);
+            const currentLapDuration = swElapsedMs - swLastLapMs;
+            document.getElementById('swCurrentLapDisplay').textContent = `當前單圈：${formatStopwatchShort(currentLapDuration)}`;
+            document.getElementById('badge-stopwatch').classList.toggle('hidden', !swIsRunning);
+        }
+
+        function toggleStopwatch() {
+            swIsRunning ? pauseStopwatch() : startStopwatch();
+        }
+
+        function startStopwatch() {
+            if (swIsRunning) return;
+            swIsRunning = true;
+            swStartTimestamp = Date.now() - swElapsedMs;
+            document.getElementById('swStartPauseIcon').textContent = '⏸';
+            document.getElementById('swStartPauseText').textContent = '暫停';
+
+            const lapBtn = document.getElementById('swLapBtn');
+            lapBtn.disabled = false;
+            lapBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            swInterval = setInterval(() => {
+                swElapsedMs = Date.now() - swStartTimestamp;
+                updateStopwatchDisplay();
+            }, 30);
+
+            updateGlobalDocumentTitle();
+        }
+
+        function pauseStopwatch() {
+            swIsRunning = false;
+            clearInterval(swInterval);
+            document.getElementById('swStartPauseIcon').textContent = '▶';
+            document.getElementById('swStartPauseText').textContent = '繼續';
+
+            const lapBtn = document.getElementById('swLapBtn');
+            lapBtn.disabled = true;
+            lapBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            updateStopwatchDisplay();
+            updateGlobalDocumentTitle();
+        }
+
+        function resetStopwatch() {
+            pauseStopwatch();
+            swElapsedMs = 0;
+            swLastLapMs = 0;
+            swLaps = [];
+            document.getElementById('swStartPauseText').textContent = '開始計時';
+            updateStopwatchDisplay();
+            renderStopwatchLaps();
+        }
+
+        function recordStopwatchLap() {
+            if (!swIsRunning) return;
+            const lapDuration = swElapsedMs - swLastLapMs;
+            swLastLapMs = swElapsedMs;
+            swLaps.unshift({
+                index: swLaps.length + 1,
+                lapMs: lapDuration,
+                totalMs: swElapsedMs
+            });
+            renderStopwatchLaps();
+        }
+
+        function renderStopwatchLaps() {
+            const container = document.getElementById('swLapsContainer');
+            container.innerHTML = '';
+            if (swLaps.length === 0) return;
+
+            let minLap = Infinity;
+            let maxLap = -Infinity;
+            if (swLaps.length >= 2) {
+                swLaps.forEach(l => {
+                    if (l.lapMs < minLap) minLap = l.lapMs;
+                    if (l.lapMs > maxLap) maxLap = l.lapMs;
+                });
+            }
+
+            swLaps.forEach(lap => {
+                let badge = '';
+                let highlightClass = 'text-white';
+                if (swLaps.length >= 2 && lap.lapMs === minLap) {
+                    badge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-400/25 text-emerald-200 ml-1.5">最快</span>';
+                    highlightClass = 'text-emerald-200';
+                } else if (swLaps.length >= 2 && lap.lapMs === maxLap) {
+                    badge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-400/25 text-rose-200 ml-1.5">最慢</span>';
+                    highlightClass = 'text-rose-200';
+                }
+
+                const row = document.createElement('div');
+                row.className = 'glass-subcard px-3.5 py-2 rounded-xl flex justify-between items-center text-xs tabular-nums';
+                row.innerHTML = `
+                    <span class="font-bold text-white/75">計圈 ${String(lap.index).padStart(2, '0')}${badge}</span>
+                    <span class="font-bold ${highlightClass}">+${formatStopwatchShort(lap.lapMs)}</span>
+                    <span class="text-white/60">${formatStopwatchShort(lap.totalMs)}</span>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        /* ==========================================================================
+           7. 主題切換與設定視窗 (Theme & Modal)
+           ========================================================================== */
+        function changeTheme(themeName) {
+            document.body.className = `${themeName} text-white antialiased flex flex-col min-h-screen`;
+            appState.settings.theme = themeName;
+            document.querySelectorAll('.theme-selector').forEach(sel => sel.value = themeName);
+            saveState();
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settingFocusInput').value = appState.settings.focusDuration;
+            document.getElementById('settingBreakInput').value = appState.settings.breakDuration;
+            document.getElementById('settingLongBreakInput').value = appState.settings.longBreakDuration || 15;
+            document.getElementById('settingIntervalInput').value = appState.settings.longBreakInterval || 4;
+            document.getElementById('settingAutoBreak').checked = !!appState.settings.autoStartBreak;
+            document.getElementById('settingAutoFocus').checked = !!appState.settings.autoStartFocus;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            const focusVal = parseInt(document.getElementById('settingFocusInput').value);
+            const breakVal = parseInt(document.getElementById('settingBreakInput').value);
+            const longBreakVal = parseInt(document.getElementById('settingLongBreakInput').value);
+            const intervalVal = parseInt(document.getElementById('settingIntervalInput').value);
+
+            if (focusVal > 0 && breakVal > 0 && longBreakVal > 0 && intervalVal >= 2) {
+                appState.settings.focusDuration = focusVal;
+                appState.settings.breakDuration = breakVal;
+                appState.settings.longBreakDuration = longBreakVal;
+                appState.settings.longBreakInterval = intervalVal;
+                appState.settings.autoStartBreak = document.getElementById('settingAutoBreak').checked;
+                appState.settings.autoStartFocus = document.getElementById('settingAutoFocus').checked;
+                saveState();
+                closeSettingsModal();
+                updateCycleIndicator();
+                resetTimer();
+                showToast('✅ 設定已儲存並套用', 'success');
+            } else {
+                showToast('⚠️ 請輸入有效的時間與間隔數值');
+            }
+        }
+
+        /* ==========================================================================
+           8. 音效控制 UI 互動 (Sound Control)
+           ========================================================================== */
+        function updateStopAllBtnVisibility() {
+            const hasActive = Object.keys(soundEngine.activeNodes).length > 0;
+            document.getElementById('stopAllSoundsBtn').classList.toggle('hidden', !hasActive);
+        }
+
+        function toggleSound(type) {
+            const btn = document.getElementById(`btn-${type}`);
+            const card = document.getElementById(`card-${type}`);
+            const dot = document.getElementById(`dot-${type}`);
+            const vol = document.getElementById(`vol-${type}`).value;
+
+            if (soundEngine.activeNodes[type]) {
+                soundEngine.stopSound(type);
+                btn.textContent = '播放';
+                btn.classList.remove('bg-white/40');
+                card.classList.remove('is-playing');
+                dot.classList.add('hidden');
+            } else {
+                soundEngine.startSound(type, vol);
+                btn.textContent = '停止';
+                btn.classList.add('bg-white/40');
+                card.classList.add('is-playing');
+                dot.classList.remove('hidden');
+            }
+            updateStopAllBtnVisibility();
+        }
+
+        function stopAllSounds() {
+            Object.keys(soundEngine.activeNodes).forEach(type => toggleSound(type));
+            showToast('🔇 已關閉所有環境音效');
+        }
+
+        function setSoundVolume(type, val) {
+            soundEngine.setVolume(type, val);
+        }
+
+        function updateMasterVolume(val) {
+            soundEngine.setMasterVolume(val);
+            appState.settings.masterVolume = parseFloat(val);
+            saveState();
+        }
+
+        /* ==========================================================================
+           9. 待辦事項模組 (To-Do List)
+           ========================================================================== */
+        function renderTodos() {
+            const listEl = document.getElementById('todoList');
+            listEl.innerHTML = '';
+
+            const completedCount = appState.todos.filter(t => t.completed).length;
+            document.getElementById('clearCompletedBtn').classList.toggle('hidden', completedCount === 0);
+
+            if (appState.todos.length === 0) {
+                listEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-white/50 py-8">
+                        <span class="text-3xl mb-2">✨</span>
+                        <p class="text-sm font-medium">目前沒有待辦任務</p>
+                        <p class="text-xs mt-1">在上方輸入任務並點擊即可鎖定為專注目標</p>
+                    </div>
+                `;
+            } else {
+                const sortedTodos = [...appState.todos].sort((a, b) => Number(a.completed) - Number(b.completed));
+
+                sortedTodos.forEach(todo => {
+                    const isActive = appState.activeTaskId === todo.id;
+                    const item = document.createElement('div');
+                    item.className = `p-3 rounded-2xl flex items-center justify-between transition-all border ${
+                        isActive
+                            ? 'bg-white/25 border-yellow-300/75 shadow-lg'
+                            : 'bg-white/5 border-white/10 hover:bg-white/12'
+                    }`;
+
+                    const estDisplay = todo.estPomodoros ? `${todo.pomodoros || 0}/${todo.estPomodoros}` : `${todo.pomodoros || 0}`;
+
+                    item.innerHTML = `
+                        <div class="flex items-center space-x-3 overflow-hidden cursor-pointer flex-grow" onclick="toggleTaskSelect('${todo.id}')">
+                            <input type="checkbox" ${todo.completed ? 'checked' : ''} onclick="event.stopPropagation(); toggleTodoComplete('${todo.id}')" aria-label="標記完成" class="w-4 h-4 rounded accent-yellow-300 cursor-pointer shrink-0">
+                            <span class="text-sm font-medium ${todo.completed ? 'line-through opacity-50' : ''} truncate">${escapeHtml(todo.text)}</span>
+                        </div>
+                        <div class="flex items-center space-x-2 shrink-0 ml-2">
+                            <span title="已完成 / 預估番茄數" class="text-xs px-2 py-0.5 rounded-full bg-white/15 font-bold tabular-nums">🍅 ${estDisplay}</span>
+                            <button onclick="deleteTodo('${todo.id}')" aria-label="刪除任務" class="text-white/40 hover:text-white p-1 text-xs">✕</button>
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            }
+
+            document.getElementById('todoCountDisplay').textContent = `${completedCount} / ${appState.todos.length} 完成`;
+            const activeTask = appState.todos.find(t => t.id === appState.activeTaskId);
+            document.getElementById('activeTaskName').textContent = activeTask ? activeTask.text : '未選擇任務 (自由專注)';
+        }
+
+        function addTodo(e) {
+            e.preventDefault();
+            const input = document.getElementById('todoInput');
+            const estInput = document.getElementById('todoEstInput');
+            const text = input.value.trim();
+            const est = Math.max(1, parseInt(estInput.value) || 1);
+
+            if (text) {
+                const newTodo = {
+                    id: Date.now().toString(),
+                    text: text,
+                    completed: false,
+                    pomodoros: 0,
+                    estPomodoros: est
+                };
+                appState.todos.unshift(newTodo);
+                if (!appState.activeTaskId) appState.activeTaskId = newTodo.id;
+                input.value = '';
+                estInput.value = '1';
+                saveState();
+                renderTodos();
+            }
+        }
+
+        function toggleTodoComplete(id) {
+            const todo = appState.todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                saveState();
+                renderTodos();
+            }
+        }
+
+        function clearCompletedTodos() {
+            appState.todos = appState.todos.filter(t => !t.completed);
+            if (appState.activeTaskId && !appState.todos.some(t => t.id === appState.activeTaskId)) {
+                appState.activeTaskId = null;
+            }
+            saveState();
+            renderTodos();
+            showToast('🧹 已清除所有完成任務');
+        }
+
+        function toggleTaskSelect(id) {
+            appState.activeTaskId = appState.activeTaskId === id ? null : id;
+            saveState();
+            renderTodos();
+        }
+
+        function deleteTodo(id) {
+            appState.todos = appState.todos.filter(t => t.id !== id);
+            if (appState.activeTaskId === id) appState.activeTaskId = null;
+            saveState();
+            renderTodos();
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        /* ==========================================================================
+           10. 詳細日誌與 CSV 匯出 (Logs)
+           ========================================================================== */
+        function renderLogs() {
+            const container = document.getElementById('logsContainer');
+            container.innerHTML = '';
+
+            const totalMins = appState.logs.reduce((sum, item) => sum + (item.duration || 0), 0);
+            const hours = Math.floor(totalMins / 60);
+            const mins = totalMins % 60;
+            document.getElementById('totalFocusSummary').textContent = hours > 0
+                ? `累計專注 ${hours} 小時 ${mins} 分鐘（共 ${appState.logs.length} 顆番茄）`
+                : `累計專注 ${totalMins} 分鐘（共 ${appState.logs.length} 顆番茄）`;
+
+            if (appState.logs.length === 0) {
+                container.innerHTML = '<div class="text-white/50 text-center py-5">尚無專注紀錄，完成一個番茄鐘來點亮紀錄吧！</div>';
+                return;
+            }
+
+            appState.logs.forEach(log => {
+                const [datePart, timePart] = log.timestamp.split(' ');
+                const shortDate = datePart ? datePart.slice(5) : '';
+                const item = document.createElement('div');
+                item.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center gap-2';
+                item.innerHTML = `
+                    <div class="truncate">
+                        <span class="font-bold text-yellow-300">🎯 ${log.duration} 分</span>
+                        <span class="text-white/85 ml-1.5">${escapeHtml(log.taskName)}</span>
+                    </div>
+                    <span class="text-white/50 text-[11px] tabular-nums shrink-0">${shortDate} ${timePart || ''}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function exportLogsCSV() {
+            if (appState.logs.length === 0) {
+                showToast('目前沒有可匯出的專注紀錄');
+                return;
+            }
+            const headers = ['完成時間,專注時長(分鐘),任務名稱'];
+            const rows = appState.logs.map(l => `"${l.timestamp}",${l.duration},"${l.taskName.replace(/"/g, '""')}"`);
+            const csvContent = '\uFEFF' + [headers, ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pomodoro-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📥 已匯出 CSV 專注紀錄', 'success');
+        }
+
+        function clearLogs() {
+            if (appState.logs.length === 0) return;
+            if (confirm('確定要清空所有專注歷史紀錄嗎？')) {
+                appState.logs = [];
+                saveState();
+                renderLogs();
+                updateChart();
+                showToast('已清空所有專注紀錄');
+            }
+        }
+
+        /* ==========================================================================
+           11. Chart.js 視覺化專注趨勢圖表 (Analytics)
+           ========================================================================== */
+        let focusChart = null;
+        let chartMode = 'week';
+
+        function initChart() {
+            const ctx = document.getElementById('focusChart').getContext('2d');
+            focusChart = new Chart(ctx, {
+                type: 'bar',
+                data: getChartData(),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `專注時長：${context.parsed.y} 分鐘`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.75)', font: { size: 10 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: 'rgba(255, 255, 255, 0.75)', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchChartMode(mode) {
+            chartMode = mode;
+            document.getElementById('chartWeekBtn').className = mode === 'week' ? 'px-2.5 py-1 rounded-lg font-semibold bg-white/30 text-white' : 'px-2.5 py-1 rounded-lg font-semibold text-white/70 hover:text-white';
+            document.getElementById('chartMonthBtn').className = mode === 'month' ? 'px-2.5 py-1 rounded-lg font-semibold bg-white/30 text-white' : 'px-2.5 py-1 rounded-lg font-semibold text-white/70 hover:text-white';
+            updateChart();
+        }
+
+        function getChartData() {
+            const daysCount = chartMode === 'week' ? 7 : 30;
+            const labels = [];
+            const data = new Array(daysCount).fill(0);
+
+            const now = new Date();
+            for (let i = daysCount - 1; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(d.getDate() - i);
+                const monthStr = String(d.getMonth() + 1).padStart(2, '0');
+                const dateStr = String(d.getDate()).padStart(2, '0');
+                labels.push(`${monthStr}/${dateStr}`);
+
+                const fullDateStr = `${d.getFullYear()}-${monthStr}-${dateStr}`;
+                appState.logs.forEach(log => {
+                    if (log.timestamp.startsWith(fullDateStr)) {
+                        data[daysCount - 1 - i] += log.duration;
+                    }
+                });
+            }
+
+            return {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: 'rgba(255, 255, 255, 0.42)',
+                    hoverBackgroundColor: 'rgba(253, 224, 71, 0.85)',
+                    borderColor: 'rgba(255, 255, 255, 0.85)',
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            };
+        }
+
+        function updateChart() {
+            if (focusChart) {
+                focusChart.data = getChartData();
+                focusChart.update();
+            }
+        }
+
+        /* ==========================================================================
+           12. 鍵盤快捷鍵與頁面初始化 (Shortcuts & Init)
+           ========================================================================== */
+        document.addEventListener('keydown', (e) => {
+            const tag = document.activeElement.tagName.toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            if (!document.getElementById('settingsModal').classList.contains('hidden')) {
+                if (e.key === 'Escape') closeSettingsModal();
+                return;
+            }
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (activeTool === 'pomodoro') toggleTimer();
+                else if (activeTool === 'timer') toggleCountdown();
+                else if (activeTool === 'stopwatch') toggleStopwatch();
+            } else if (e.key.toLowerCase() === 'r') {
+                if (activeTool === 'pomodoro') resetTimer();
+                else if (activeTool === 'timer') resetCountdown();
+                else if (activeTool === 'stopwatch') resetStopwatch();
+            } else if (e.key.toLowerCase() === 's' && activeTool === 'pomodoro') {
+                skipTimer();
+            } else if (e.key.toLowerCase() === 'l' && activeTool === 'stopwatch') {
+                recordStopwatchLap();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            changeTheme(appState.settings.theme || 'theme-tomato');
+            document.getElementById('masterVolume').value = appState.settings.masterVolume ?? 0.8;
+
+            // 設定預設鬧鐘輸入框為下一個整點或 +10 分鐘
+            const nextDefault = new Date(Date.now() + 10 * 60 * 1000);
+            document.getElementById('alarmTimeInput').value = `${String(nextDefault.getHours()).padStart(2, '0')}:${String(nextDefault.getMinutes()).padStart(2, '0')}`;
+
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+
+            startLiveClockEngine();
+            updateCycleIndicator();
+            resetTimer();
+            renderAlarms();
+            applyCountdownInputs();
+            renderTodos();
+            renderLogs();
+            initChart();
+        });
+    </script>
+</body>
+</html>
